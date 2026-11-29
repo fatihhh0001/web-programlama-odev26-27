@@ -1,0 +1,72 @@
+@model EvcilHayvanFormModeli
+@{
+    ViewData["Title"] = "Evcil Hayvan Düzenle";
+}
+
+<div class="row justify-content-center mt-3">
+    <div class="col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">Evcil Hayvan Bilgilerini Güncelle</h5>
+            </div>
+            <div class="card-body">
+                <form asp-action="Duzenle" method="post">
+                    <input type="hidden" asp-for="Id" />
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                    @if (User.IsInRole("Admin"))
+                    {
+                        <div class="mb-3">
+                            <label asp-for="SahipId" class="form-label fw-semibold"></label>
+                            <select asp-for="SahipId" asp-items="ViewBag.SahipListesi" class="form-select">
+                                <option value="">-- Hayvan Sahibi Seçiniz --</option>
+                            </select>
+                            <span asp-validation-for="SahipId" class="text-danger small"></span>
+                        </div>
+                    }
+
+                    <div class="mb-3">
+                        <label asp-for="Ad" class="form-label fw-semibold"></label>
+                        <input asp-for="Ad" class="form-control" />
+                        <span asp-validation-for="Ad" class="text-danger small"></span>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Tur" class="form-label fw-semibold"></label>
+                            <input asp-for="Tur" class="form-control" />
+                            <span asp-validation-for="Tur" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Irk" class="form-label fw-semibold"></label>
+                            <input asp-for="Irk" class="form-control" />
+                            <span asp-validation-for="Irk" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="DogumTarihi" class="form-label fw-semibold"></label>
+                            <input asp-for="DogumTarihi" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
+                            <span asp-validation-for="DogumTarihi" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Kilo" class="form-label fw-semibold"></label>
+                            <input asp-for="Kilo" type="number" step="0.1" min="0.1" max="250" class="form-control" />
+                            <span asp-validation-for="Kilo" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between mt-2">
+                        <a asp-action="Index" class="btn btn-outline-secondary">İptal</a>
+                        <button type="submit" class="btn btn-primary">Değişiklikleri Kaydet</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

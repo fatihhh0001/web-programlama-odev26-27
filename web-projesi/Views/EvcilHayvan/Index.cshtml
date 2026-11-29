@@ -1,0 +1,80 @@
+@model List<EvcilHayvan>
+@{
+    bool yoneticiVeyaHekimMi = User.IsInRole("Admin") || User.IsInRole("Veteriner");
+    bool duzenlemeYetkisiVarMi = User.IsInRole("Admin") || User.IsInRole("Uye");
+    ViewData["Title"] = yoneticiVeyaHekimMi ? "Kayıtlı Hasta Hayvanlar" : "Evcil Hayvanlarım";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h3 class="mb-0 text-success fw-bold">@ViewData["Title"]</h3>
+        <small class="text-muted">
+            @(yoneticiVeyaHekimMi
+                ? "Klinikte kayıtlı tüm evcil hayvanlar ve sahip bilgileri"
+                : "Sisteme kaydettiğiniz evcil hayvanlarınız")
+        </small>
+    </div>
+    @if (duzenlemeYetkisiVarMi)
+    {
+        <a asp-action="Ekle" class="btn btn-success">+ Yeni Evcil Hayvan Ekle</a>
+    }
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body p-0">
+        <table class="table table-striped table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Adı</th>
+                    <th>Tür / Irk</th>
+                    <th>Doğum Tarihi</th>
+                    <th>Kilo</th>
+                    @if (yoneticiVeyaHekimMi)
+                    {
+                        <th>Hayvan Sahibi</th>
+                    }
+                    <th>Aşı Kaydı</th>
+                    <th class="text-end">İşlemler</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr>
+                        <td colspan="@(yoneticiVeyaHekimMi ? 7 : 6)" class="text-center py-4 text-muted">
+                            Henüz kayıtlı evcil hayvan bulunmuyor.
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var eh in Model)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@eh.Ad</td>
+                            <td>@eh.Tur / @eh.Irk</td>
+                            <td>@eh.DogumTarihi.ToString("dd.MM.yyyy")</td>
+                            <td>@eh.Kilo.ToString("0.0") kg</td>
+                            @if (yoneticiVeyaHekimMi)
+                            {
+                                <td class="small">
+                                    @(eh.Sahip?.AdSoyad ?? "-")
+                                    <div class="text-muted">@(eh.Sahip?.Email ?? "")</div>
+                                </td>
+                            }
+                            <td><span class="badge bg-secondary">@eh.AsiKayitlari.Count kayıt</span></td>
+                            <td class="text-end">
+                                <a asp-action="Detay" asp-route-id="@eh.Id" class="btn btn-sm btn-outline-secondary">Detay</a>
+                                @if (duzenlemeYetkisiVarMi)
+                                {
+                                    <a asp-action="Duzenle" asp-route-id="@eh.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
+                                    <a asp-action="Sil" asp-route-id="@eh.Id" class="btn btn-sm btn-outline-danger">Sil</a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
