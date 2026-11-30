@@ -1,0 +1,66 @@
+@model AsiKaydi
+@{
+    ViewData["Title"] = "Aşı Kaydı Detayı";
+    bool islemYetkisiVarMi = User.IsInRole("Admin") || User.IsInRole("Veteriner");
+    var bugun = DateOnly.FromDateTime(DateTime.Today);
+}
+
+<div class="row justify-content-center mt-3">
+    <div class="col-md-7">
+        <div class="card shadow-sm">
+            <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">@Model.AsiAdi</h5>
+                <span class="badge bg-light text-success">@(Model.EvcilHayvan?.Ad ?? "Evcil Hayvan")</span>
+            </div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Evcil Hayvan</dt>
+                    <dd class="col-sm-8">
+                        <a asp-controller="EvcilHayvan" asp-action="Detay" asp-route-id="@Model.EvcilHayvanId" class="fw-semibold text-success text-decoration-none">
+                            @(Model.EvcilHayvan?.Ad ?? "-")
+                        </a>
+                        <span class="text-muted small">(@Model.EvcilHayvan?.Tur / @Model.EvcilHayvan?.Irk)</span>
+                    </dd>
+
+                    <dt class="col-sm-4">Hayvan Sahibi</dt>
+                    <dd class="col-sm-8">@(Model.EvcilHayvan?.Sahip?.AdSoyad ?? "-")</dd>
+
+                    <dt class="col-sm-4">Aşı Adı</dt>
+                    <dd class="col-sm-8 fw-semibold">@Model.AsiAdi</dd>
+
+                    <dt class="col-sm-4">Yapıldığı Tarih</dt>
+                    <dd class="col-sm-8">@Model.YapildigiTarih.ToString("dd.MM.yyyy")</dd>
+
+                    <dt class="col-sm-4">Sonraki Doz Tarihi</dt>
+                    <dd class="col-sm-8">
+                        @if (Model.SonrakiDozTarihi.HasValue)
+                        {
+                            <span>@Model.SonrakiDozTarihi.Value.ToString("dd.MM.yyyy")</span>
+                            @if (Model.SonrakiDozTarihi.Value >= bugun)
+                            {
+                                <span class="badge bg-warning text-dark ms-1">Yaklaşan Aşı</span>
+                            }
+                        }
+                        else
+                        {
+                            <span class="text-muted">Belirtilmemiş (Tek Doz)</span>
+                        }
+                    </dd>
+
+                    <dt class="col-sm-4">Açıklama / Not</dt>
+                    <dd class="col-sm-8">@(string.IsNullOrEmpty(Model.Notlar) ? "Not girilmemiş." : Model.Notlar)</dd>
+                </dl>
+            </div>
+            <div class="card-footer bg-white d-flex justify-content-between">
+                <a asp-action="Index" class="btn btn-outline-secondary">Listeye Dön</a>
+                @if (islemYetkisiVarMi)
+                {
+                    <div>
+                        <a asp-action="Duzenle" asp-route-id="@Model.Id" class="btn btn-primary">Düzenle</a>
+                        <a asp-action="Sil" asp-route-id="@Model.Id" class="btn btn-outline-danger">Sil</a>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

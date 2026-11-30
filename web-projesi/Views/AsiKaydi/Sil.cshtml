@@ -1,0 +1,38 @@
+@model AsiKaydi
+@{
+    ViewData["Title"] = "Aşı Kaydı Sil";
+}
+
+<div class="row justify-content-center mt-3">
+    <div class="col-md-6">
+        <div class="card border-danger shadow-sm">
+            <div class="card-header bg-danger text-white">
+                <h5 class="mb-0">Aşı Kaydı Silme Onayı</h5>
+            </div>
+            <div class="card-body">
+                <p><strong>@(Model.EvcilHayvan?.Ad ?? "-")</strong> isimli evcil hayvana ait <strong>@Model.AsiAdi</strong> kaydını silmek istediğinize emin misiniz?</p>
+
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Evcil Hayvan</dt>
+                    <dd class="col-sm-8">@(Model.EvcilHayvan?.Ad ?? "-")</dd>
+
+                    <dt class="col-sm-4">Aşı Adı</dt>
+                    <dd class="col-sm-8">@Model.AsiAdi</dd>
+
+                    <dt class="col-sm-4">Yapıldığı Tarih</dt>
+                    <dd class="col-sm-8">@Model.YapildigiTarih.ToString("dd.MM.yyyy")</dd>
+
+                    <dt class="col-sm-4">Sonraki Doz</dt>
+                    <dd class="col-sm-8">@(Model.SonrakiDozTarihi.HasValue ? Model.SonrakiDozTarihi.Value.ToString("dd.MM.yyyy") : "-")</dd>
+                </dl>
+            </div>
+            <div class="card-footer bg-white d-flex justify-content-between">
+                <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+                <form asp-action="Sil" method="post">
+                    <input type="hidden" asp-for="Id" />
+                    <button type="submit" class="btn btn-danger">Evet, Aşı Kaydını Sil</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

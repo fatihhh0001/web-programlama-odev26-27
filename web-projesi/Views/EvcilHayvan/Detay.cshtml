@@ -51,8 +51,12 @@
     <!-- Aşı ve Randevu Özeti -->
     <div class="col-md-8">
         <div class="card shadow-sm mb-4">
-            <div class="card-header bg-white fw-bold text-success">
-                Aşı Kayıtları ve Takvimi
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <span class="fw-bold text-success">Aşı Kayıtları ve Takvimi</span>
+                @if (User.IsInRole("Admin") || User.IsInRole("Veteriner"))
+                {
+                    <a asp-controller="AsiKaydi" asp-action="Ekle" asp-route-hayvanId="@Model.Id" class="btn btn-sm btn-outline-success">+ Aşı Kaydı Ekle</a>
+                }
             </div>
             <div class="card-body p-0">
                 <table class="table table-sm table-striped mb-0">

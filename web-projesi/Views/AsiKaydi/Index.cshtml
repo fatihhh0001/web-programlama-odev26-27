@@ -1,0 +1,126 @@
+@model List<AsiKaydi>
+@{
+    bool islemYetkisiVarMi = User.IsInRole("Admin") || User.IsInRole("Veteriner");
+    ViewData["Title"] = "Aşı Takvimi ve Kayıtları";
+    var bugun = DateOnly.FromDateTime(DateTime.Today);
+    var yaklasanSayisi = Model.Count(a => a.SonrakiDozTarihi.HasValue && a.SonrakiDozTarihi.Value >= bugun);
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h3 class="mb-0 text-success fw-bold">Aşı Takvimi ve Geçmişi</h3>
+        <small class="text-muted">
+            Evcil hayvanların uygulanan aşıları ve yaklaşan tekrar doz tarihleri
+            @if (yaklasanSayisi > 0)
+            {
+                <span class="badge bg-warning text-dark ms-1">@yaklasanSayisi yaklaşan aşı</span>
+            }
+        </small>
+    </div>
+    @if (islemYetkisiVarMi)
+    {
+        <a asp-action="Ekle" asp-route-hayvanId="@ViewBag.SeciliHayvanId" class="btn btn-success">+ Yeni Aşı Kaydı Ekle</a>
+    }
+</div>
+
+<!-- Evcil Hayvana Göre Filtreleme -->
+<div class="card shadow-sm mb-3">
+    <div class="card-body py-2">
+        <form asp-action="Index" method="get" class="row g-2 align-items-center">
+            <div class="col-auto">
+                <label class="col-form-label fw-semibold small">Evcil Hayvana Göre Filtrele:</label>
+            </div>
+            <div class="col-md-5">
+                <select name="hayvanId" asp-items="ViewBag.HayvanFiltreListesi" class="form-select form-select-sm">
+                    <option value="">-- Tüm Hayvanlar --</option>
+                </select>
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-sm btn-outline-success">Filtrele</button>
+                @if (ViewBag.SeciliHayvanId != null)
+                {
+                    <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Temizle</a>
+                }
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body p-0">
+        <table class="table table-striped table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Evcil Hayvan</th>
+                    @if (islemYetkisiVarMi)
+                    {
+                        <th>Sahibi</th>
+                    }
+                    <th>Aşı Adı</th>
+                    <th>Yapıldığı Tarih</th>
+                    <th>Bir Sonraki Doz</th>
+                    <th>Takvim Durumu</th>
+                    <th class="text-end">İşlemler</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr>
+                        <td colspan="@(islemYetkisiVarMi ? 7 : 6)" class="text-center py-4 text-muted">
+                            Görüntülenecek aşı kaydı bulunmuyor.
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var a in Model)
+                    {
+                        <tr>
+                            <td>
+                                <a asp-controller="EvcilHayvan" asp-action="Detay" asp-route-id="@a.EvcilHayvanId" class="fw-semibold text-decoration-none text-success">
+                                    @(a.EvcilHayvan?.Ad ?? "-")
+                                </a>
+                                <div class="small text-muted">@(a.EvcilHayvan?.Tur ?? "")</div>
+                            </td>
+                            @if (islemYetkisiVarMi)
+                            {
+                                <td class="small">@(a.EvcilHayvan?.Sahip?.AdSoyad ?? "-")</td>
+                            }
+                            <td class="fw-semibold">@a.AsiAdi</td>
+                            <td>@a.YapildigiTarih.ToString("dd.MM.yyyy")</td>
+                            <td>
+                                @(a.SonrakiDozTarihi.HasValue ? a.SonrakiDozTarihi.Value.ToString("dd.MM.yyyy") : "-")
+                            </td>
+                            <td>
+                                @if (!a.SonrakiDozTarihi.HasValue)
+                                {
+                                    <span class="badge bg-secondary">Tek Doz / Tamamlandı</span>
+                                }
+                                else if (a.SonrakiDozTarihi.Value >= bugun)
+                                {
+                                    var kalanGun = a.SonrakiDozTarihi.Value.DayNumber - bugun.DayNumber;
+                                    <span class="badge bg-warning text-dark">
+                                        @(kalanGun == 0 ? "Bugün!" : $"Yaklaşan ({kalanGun} gün kaldı)")
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-danger">Tekrar Doz Tarihi Geçti</span>
+                                }
+                            </td>
+                            <td class="text-end">
+                                <a asp-action="Detay" asp-route-id="@a.Id" class="btn btn-sm btn-outline-secondary">Detay</a>
+                                @if (islemYetkisiVarMi)
+                                {
+                                    <a asp-action="Duzenle" asp-route-id="@a.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
+                                    <a asp-action="Sil" asp-route-id="@a.Id" class="btn btn-sm btn-outline-danger">Sil</a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
