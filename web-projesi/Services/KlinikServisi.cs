@@ -289,6 +289,115 @@ public class KlinikServisi : IKlinikServisi
             yeniRandevu.Id);
     }
 
+    public async Task<IslemSonucuDto> RandevuGuncelleAsync(
+        int randevuId,
+        int evcilHayvanId,
+        int hekimId,
+        int klinikHizmetId,
+        DateTime baslangicZamani,
+        string? istekYapanKullaniciId = null,
+        bool tamYetkiliMi = false)
+    {
+        var mevcutRandevu = await _db.Randevular
+            .Include(r => r.EvcilHayvan)
+            .FirstOrDefaultAsync(r => r.Id == randevuId);
+
+        if (mevcutRandevu == null)
+        {
+            return IslemSonucuDto.Hatali("Güncellenecek randevu kaydı bulunamadı.");
+        }
+
+        if (!tamYetkiliMi)
+        {
+            if (string.IsNullOrEmpty(istekYapanKullaniciId) || mevcutRandevu.EvcilHayvan?.SahipId != istekYapanKullaniciId)
+            {
+                return IslemSonucuDto.Hatali("Yalnızca kendi randevunuzu düzenleyebilirsiniz.");
+            }
+
+            if (mevcutRandevu.Durum != RandevuDurumu.Bekliyor)
+            {
+                return IslemSonucuDto.Hatali("Yalnızca 'Bekliyor' durumundaki randevular üye tarafından güncellenebilir.");
+            }
+        }
+
+        var hayvan = await _db.EvcilHayvanlar.FindAsync(evcilHayvanId);
+        if (hayvan == null)
+        {
+            return IslemSonucuDto.Hatali("Seçilen evcil hayvan sistemde bulunamadı.");
+        }
+
+        if (!tamYetkiliMi && hayvan.SahipId != istekYapanKullaniciId)
+        {
+            return IslemSonucuDto.Hatali("Yalnızca kendi evcil hayvanınızı seçebilirsiniz.");
+        }
+
+        var hizmet = await _db.KlinikHizmetler.FindAsync(klinikHizmetId);
+        if (hizmet == null)
+        {
+            return IslemSonucuDto.Hatali("Seçilen klinik hizmeti bulunamadı.");
+        }
+
+        var hekim = await _db.Hekimler
+            .Include(h => h.VerdigiHizmetler)
+            .FirstOrDefaultAsync(h => h.Id == hekimId);
+
+        if (hekim == null)
+        {
+            return IslemSonucuDto.Hatali("Seçilen veteriner hekim bulunamadı.");
+        }
+
+        if (!hekim.VerdigiHizmetler.Any(vh => vh.Id == klinikHizmetId))
+        {
+            return IslemSonucuDto.Hatali($"{hekim.AdSoyad}, '{hizmet.HizmetAdi}' hizmetini vermemektedir. Lütfen uygun bir hekim seçiniz.");
+        }
+
+        if (baslangicZamani < DateTime.Now.AddMinutes(-5))
+        {
+            return IslemSonucuDto.Hatali("Geçmiş bir tarih veya saate randevu güncellenemez.");
+        }
+
+        var bitisZamani = baslangicZamani.AddMinutes(hizmet.SureDakika);
+        var randevuBaslangicSaati = TimeOnly.FromDateTime(baslangicZamani);
+        var randevuBitisSaati = TimeOnly.FromDateTime(bitisZamani);
+
+        if (baslangicZamani.Date != bitisZamani.Date ||
+            randevuBaslangicSaati < hekim.MesaiBaslangic ||
+            randevuBitisSaati > hekim.MesaiBitis)
+        {
+            return IslemSonucuDto.Hatali(
+                $"{hekim.AdSoyad} yalnızca {hekim.MesaiBaslangic:HH:mm} - {hekim.MesaiBitis:HH:mm} saatleri arasında hizmet vermektedir. " +
+                $"'{hizmet.HizmetAdi}' hizmeti {hizmet.SureDakika} dakika sürdüğü için seçilen saat mesai dışına taşmaktadır.");
+        }
+
+        // Kendi kaydı (r.Id != randevuId) hariç diğer randevularla çakışma kontrolü
+        var cakisanRandevu = await _db.Randevular
+            .Where(r => r.Id != randevuId
+                        && r.HekimId == hekimId
+                        && r.Durum != RandevuDurumu.Reddedildi
+                        && baslangicZamani < r.BitisZamani
+                        && bitisZamani > r.BaslangicZamani)
+            .FirstOrDefaultAsync();
+
+        if (cakisanRandevu != null)
+        {
+            return IslemSonucuDto.Hatali(
+                $"Seçilen saat aralığı uygun değildir! {hekim.AdSoyad} için {cakisanRandevu.BaslangicZamani:dd.MM.yyyy HH:mm} - {cakisanRandevu.BitisZamani:HH:mm} " +
+                $"saatleri arasında başka bir randevu bulunmaktadır.");
+        }
+
+        mevcutRandevu.EvcilHayvanId = evcilHayvanId;
+        mevcutRandevu.HekimId = hekimId;
+        mevcutRandevu.KlinikHizmetId = klinikHizmetId;
+        mevcutRandevu.BaslangicZamani = baslangicZamani;
+        mevcutRandevu.BitisZamani = bitisZamani;
+        mevcutRandevu.SureDakika = hizmet.SureDakika;
+        mevcutRandevu.Ucret = hizmet.Ucret;
+
+        await _db.SaveChangesAsync();
+
+        return IslemSonucuDto.Basarili("Randevu bilgileri başarıyla güncellendi.", mevcutRandevu.Id);
+    }
+
     public async Task<List<HizmetCiroRaporDto>> HizmetBazliCiroRaporuGetirAsync()
     {
         // Hizmet türüne göre randevu sayısı ve toplam ciro hesaplayan LINQ sorgusu

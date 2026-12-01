@@ -1,0 +1,38 @@
+@model Randevu
+@{
+    ViewData["Title"] = "Randevu Sil / İptal Et";
+}
+
+<div class="row justify-content-center mt-3">
+    <div class="col-md-6">
+        <div class="card border-danger shadow-sm">
+            <div class="card-header bg-danger text-white">
+                <h5 class="mb-0">Randevu Kaydını Silme Onayı</h5>
+            </div>
+            <div class="card-body">
+                <p>Aşağıdaki randevu kaydını silmek istediğinize emin misiniz?</p>
+
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Evcil Hayvan</dt>
+                    <dd class="col-sm-8">@(Model.EvcilHayvan?.Ad ?? "-")</dd>
+
+                    <dt class="col-sm-4">Hizmet</dt>
+                    <dd class="col-sm-8">@(Model.KlinikHizmet?.HizmetAdi ?? "-") (@Model.SureDakika dk)</dd>
+
+                    <dt class="col-sm-4">Veteriner Hekim</dt>
+                    <dd class="col-sm-8">@(Model.Hekim?.AdSoyad ?? "-")</dd>
+
+                    <dt class="col-sm-4">Tarih / Saat</dt>
+                    <dd class="col-sm-8">@Model.BaslangicZamani.ToString("dd.MM.yyyy HH:mm")</dd>
+                </dl>
+            </div>
+            <div class="card-footer bg-white d-flex justify-content-between">
+                <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+                <form asp-action="Sil" method="post">
+                    <input type="hidden" asp-for="Id" />
+                    <button type="submit" class="btn btn-danger">Evet, Randevuyu Sil</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

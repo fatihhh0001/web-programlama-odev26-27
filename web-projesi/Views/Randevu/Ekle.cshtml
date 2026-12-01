@@ -1,0 +1,140 @@
+@model RandevuFormModeli
+@{
+    ViewData["Title"] = "Yeni Randevu Al";
+    int hayvanSayisi = ViewBag.HayvanSayisi != null ? (int)ViewBag.HayvanSayisi : 0;
+    var uygunSaatler = ViewBag.UygunSaatler as List<HekimUygunSaatDto> ?? new List<HekimUygunSaatDto>();
+}
+
+@if (ViewBag.UyariMesaji != null)
+{
+    <div class="alert alert-danger shadow-sm">
+        <strong>Randevu Saati Uygun Değil:</strong> @ViewBag.UyariMesaji
+    </div>
+}
+
+@if (hayvanSayisi == 0 && User.IsInRole("Uye"))
+{
+    <div class="alert alert-info shadow-sm d-flex justify-content-between align-items-center">
+        <span>Randevu alabilmek için önce sisteme en az bir evcil hayvanınızı kaydetmelisiniz.</span>
+        <a asp-controller="EvcilHayvan" asp-action="Ekle" class="btn btn-sm btn-success">+ Evcil Hayvan Ekle</a>
+    </div>
+}
+
+<div class="row g-4 mt-1">
+    <!-- Randevu Formu -->
+    <div class="col-md-7">
+        <div class="card shadow-sm">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0">Yeni Randevu Oluştur</h5>
+            </div>
+            <div class="card-body">
+                <form asp-action="Ekle" method="post">
+                    <div class="mb-3">
+                        <label asp-for="EvcilHayvanId" class="form-label fw-semibold"></label>
+                        <select asp-for="EvcilHayvanId" asp-items="ViewBag.HayvanListesi" class="form-select">
+                            <option value="0">-- Evcil Hayvan Seçiniz --</option>
+                        </select>
+                        <span asp-validation-for="EvcilHayvanId" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="KlinikHizmetId" class="form-label fw-semibold"></label>
+                        <select asp-for="KlinikHizmetId" asp-items="ViewBag.HizmetListesi" class="form-select" id="seciliHizmet">
+                            <option value="0">-- Hizmet Seçiniz --</option>
+                        </select>
+                        <span asp-validation-for="KlinikHizmetId" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="HekimId" class="form-label fw-semibold"></label>
+                        <select asp-for="HekimId" asp-items="ViewBag.HekimListesi" class="form-select" id="seciliHekim">
+                            <option value="0">-- Uygun Veteriner Hekimi Seçiniz --</option>
+                        </select>
+                        <span asp-validation-for="HekimId" class="text-danger small"></span>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Tarih" class="form-label fw-semibold"></label>
+                            <input asp-for="Tarih" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" id="seciliTarih" />
+                            <span asp-validation-for="Tarih" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Saat" class="form-label fw-semibold"></label>
+                            <input asp-for="Saat" type="time" asp-format="{0:HH:mm}" class="form-control" id="seciliSaat" />
+                            <span asp-validation-for="Saat" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="small text-muted mb-3">
+                        Not: Oluşturulan randevular <strong>"Bekliyor"</strong> durumunda kaydedilir; ilgili veteriner hekim veya yönetici tarafından onaylanır.
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <a asp-action="Index" class="btn btn-outline-secondary">İptal</a>
+                        <button type="submit" class="btn btn-success">Randevu Talebi Oluştur</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Boş Saat Sorgulama Yardımcısı -->
+    <div class="col-md-5">
+        <div class="card shadow-sm">
+            <div class="card-header bg-light fw-bold text-success">
+                Hekim Müsaitlik ve Boş Saat Rehberi
+            </div>
+            <div class="card-body">
+                <p class="small text-muted mb-2">
+                    Soldan seçtiğiniz hizmet ve tarih için uygun hekim ve saatleri görmek üzere aşağıdaki butonu kullanabilir veya saat etiketine tıklayarak formu otomatik doldurabilirsiniz.
+                </p>
+                <button type="button" class="btn btn-sm btn-outline-success w-100 mb-3" onclick="bosSaatleriGoster()">
+                    Seçili Hizmet ve Tarih İçin Boş Saatleri Listele
+                </button>
+
+                @if (uygunSaatler.Count == 0)
+                {
+                    <div class="alert alert-warning small mb-0">
+                        Seçilen tarihte bu hizmet için boş saat dilimi bulunamadı.
+                    </div>
+                }
+                else
+                {
+                    @foreach (var u in uygunSaatler)
+                    {
+                        <div class="border rounded p-2 mb-2">
+                            <div class="fw-bold small">@u.HekimAdSoyad</div>
+                            <div class="text-muted small mb-1">@u.HizmetAdi (@u.HizmetSuresiDakika dk) — @u.Tarih</div>
+                            <div class="d-flex flex-wrap gap-1">
+                                @foreach (var saat in u.BosSaatDilimleri)
+                                {
+                                    <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2"
+                                            onclick="saatSec(@u.HekimId, '@saat')">
+                                        @saat
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        function bosSaatleriGoster() {
+            var hizmetId = document.getElementById('seciliHizmet').value;
+            var tarih = document.getElementById('seciliTarih').value;
+            window.location.href = '/Randevu/Ekle?hizmetId=' + encodeURIComponent(hizmetId) + '&tarih=' + encodeURIComponent(tarih);
+        }
+
+        function saatSec(hekimId, saat) {
+            document.getElementById('seciliHekim').value = hekimId;
+            document.getElementById('seciliSaat').value = saat;
+        }
+    </script>
+}

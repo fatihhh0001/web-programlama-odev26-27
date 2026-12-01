@@ -1,0 +1,100 @@
+@model RandevuFormModeli
+@{
+    ViewData["Title"] = "Randevu Düzenle";
+    var uygunSaatler = ViewBag.UygunSaatler as List<HekimUygunSaatDto> ?? new List<HekimUygunSaatDto>();
+}
+
+@if (ViewBag.UyariMesaji != null)
+{
+    <div class="alert alert-danger shadow-sm">
+        <strong>Randevu Saati Uygun Değil:</strong> @ViewBag.UyariMesaji
+    </div>
+}
+
+<div class="row g-4 mt-1">
+    <div class="col-md-7">
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">Randevu Bilgilerini Güncelle</h5>
+            </div>
+            <div class="card-body">
+                <form asp-action="Duzenle" method="post">
+                    <input type="hidden" asp-for="Id" />
+
+                    <div class="mb-3">
+                        <label asp-for="EvcilHayvanId" class="form-label fw-semibold"></label>
+                        <select asp-for="EvcilHayvanId" asp-items="ViewBag.HayvanListesi" class="form-select"></select>
+                        <span asp-validation-for="EvcilHayvanId" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="KlinikHizmetId" class="form-label fw-semibold"></label>
+                        <select asp-for="KlinikHizmetId" asp-items="ViewBag.HizmetListesi" class="form-select"></select>
+                        <span asp-validation-for="KlinikHizmetId" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="HekimId" class="form-label fw-semibold"></label>
+                        <select asp-for="HekimId" asp-items="ViewBag.HekimListesi" class="form-select" id="seciliHekim"></select>
+                        <span asp-validation-for="HekimId" class="text-danger small"></span>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Tarih" class="form-label fw-semibold"></label>
+                            <input asp-for="Tarih" type="date" asp-format="{0:yyyy-MM-dd}" class="form-control" />
+                            <span asp-validation-for="Tarih" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Saat" class="form-label fw-semibold"></label>
+                            <input asp-for="Saat" type="time" asp-format="{0:HH:mm}" class="form-control" id="seciliSaat" />
+                            <span asp-validation-for="Saat" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <a asp-action="Index" class="btn btn-outline-secondary">İptal</a>
+                        <button type="submit" class="btn btn-primary">Değişiklikleri Kaydet</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-5">
+        <div class="card shadow-sm">
+            <div class="card-header bg-light fw-bold text-primary">
+                Seçili Tarihteki Diğer Boş Saatler
+            </div>
+            <div class="card-body">
+                @if (uygunSaatler.Count == 0)
+                {
+                    <div class="text-muted small">Seçilen tarihte başka boş saat bulunamadı.</div>
+                }
+                else
+                {
+                    @foreach (var u in uygunSaatler)
+                    {
+                        <div class="border rounded p-2 mb-2">
+                            <div class="fw-bold small">@u.HekimAdSoyad</div>
+                            <div class="text-muted small mb-1">@u.Tarih</div>
+                            <div class="d-flex flex-wrap gap-1">
+                                @foreach (var saat in u.BosSaatDilimleri)
+                                {
+                                    <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2"
+                                            onclick="document.getElementById('seciliHekim').value=@u.HekimId; document.getElementById('seciliSaat').value='@saat';">
+                                        @saat
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

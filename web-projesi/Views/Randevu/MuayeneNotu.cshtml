@@ -1,0 +1,55 @@
+@model MuayeneNotuModeli
+@{
+    ViewData["Title"] = "Hekim Muayene Notu";
+    var randevu = ViewBag.RandevuDetay as Randevu;
+}
+
+<div class="row justify-content-center mt-3">
+    <div class="col-md-7">
+        <div class="card shadow-sm">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0">Muayene Notu Girişi ve Randevu Tamamlama</h5>
+            </div>
+            <div class="card-body">
+                @if (randevu != null)
+                {
+                    <div class="p-3 mb-3 bg-light border rounded small">
+                        <div><strong>Evcil Hayvan:</strong> @(randevu.EvcilHayvan?.Ad) (@(randevu.EvcilHayvan?.Tur) / @(randevu.EvcilHayvan?.Irk))</div>
+                        <div><strong>Sahibi:</strong> @(randevu.EvcilHayvan?.Sahip?.AdSoyad)</div>
+                        <div><strong>Hizmet:</strong> @(randevu.KlinikHizmet?.HizmetAdi) (@randevu.SureDakika dk)</div>
+                        <div><strong>Randevu Zamanı:</strong> @randevu.BaslangicZamani.ToString("dd.MM.yyyy HH:mm")</div>
+                    </div>
+                }
+
+                <form asp-action="MuayeneNotu" asp-route-id="@Model.RandevuId" method="post">
+                    <input type="hidden" asp-for="RandevuId" />
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Durum" class="form-label fw-semibold"></label>
+                        <select asp-for="Durum" class="form-select">
+                            <option value="@RandevuDurumu.Tamamlandi">Tamamlandı (Muayene Yapıldı)</option>
+                            <option value="@RandevuDurumu.Onaylandi">Onaylandı (Ön Not Kaydet)</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="MuayeneNotu" class="form-label fw-semibold"></label>
+                        <textarea asp-for="MuayeneNotu" class="form-control" rows="5"
+                                  placeholder="Yapılan muayene bulgularını, teşhisi ve uygulanan tedaviyi yazınız..."></textarea>
+                        <span asp-validation-for="MuayeneNotu" class="text-danger small"></span>
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <a asp-action="Detay" asp-route-id="@Model.RandevuId" class="btn btn-outline-secondary">İptal</a>
+                        <button type="submit" class="btn btn-success">Muayene Notunu Kaydet</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

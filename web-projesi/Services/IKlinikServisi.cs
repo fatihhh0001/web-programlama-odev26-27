@@ -27,6 +27,16 @@ public interface IKlinikServisi
         string? istekYapanKullaniciId = null,
         bool tamYetkiliMi = false);
 
-    // 5. Hizmet türüne göre randevu sayısı ve ciro raporunu LINQ ile hesaplar
+    // 5. Mevcut randevuyu mesai ve süre çakışması kurallarına göre günceller
+    Task<IslemSonucuDto> RandevuGuncelleAsync(
+        int randevuId,
+        int evcilHayvanId,
+        int hekimId,
+        int klinikHizmetId,
+        DateTime baslangicZamani,
+        string? istekYapanKullaniciId = null,
+        bool tamYetkiliMi = false);
+
+    // 6. Hizmet türüne göre randevu sayısı ve ciro raporunu LINQ ile hesaplar
     Task<List<HizmetCiroRaporDto>> HizmetBazliCiroRaporuGetirAsync();
 }
