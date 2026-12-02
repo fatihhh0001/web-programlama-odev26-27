@@ -69,3 +69,12 @@ public class HizmetCiroRaporDto
     public int OnayliVeyaTamamlananSayisi { get; set; }
     public decimal ToplamCiro { get; set; }
 }
+
+// REST API üzerinden yeni randevu talebi oluşturmak için kullanılan istek DTO'su
+public class RandevuApiIstekDto
+{
+    public int EvcilHayvanId { get; set; }
+    public int HekimId { get; set; }
+    public int KlinikHizmetId { get; set; }
+    public DateTime BaslangicZamani { get; set; }
+}

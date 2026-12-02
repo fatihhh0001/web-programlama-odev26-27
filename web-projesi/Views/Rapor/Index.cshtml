@@ -1,0 +1,262 @@
+@{
+    ViewData["Title"] = "REST API Raporları ve Sorgulama";
+    var hizmetler = ViewBag.Hizmetler as List<KlinikHizmet> ?? new List<KlinikHizmet>();
+    var hayvanlar = ViewBag.Hayvanlar as List<EvcilHayvan> ?? new List<EvcilHayvan>();
+    var yarin = DateTime.Today.AddDays(1).ToString("yyyy-MM-dd");
+}
+
+<div class="mb-3">
+    <h3 class="mb-0 text-success fw-bold">Klinik Raporları (REST API & LINQ Modülü)</h3>
+    <small class="text-muted">
+        Bu sayfadaki tüm veriler doğrudan <code>/api/klinik/...</code> REST API uçlarından DTO (JSON) olarak çekilmektedir.
+    </small>
+</div>
+
+<!-- 1. Hizmet Türüne Göre Randevu Sayısı ve Ciro Raporu -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+        <span class="fw-bold">Hizmet Türüne Göre Randevu Sayısı ve Ciro Raporu</span>
+        <span class="badge bg-light text-success">GET /api/klinik/rapor/hizmet-ciro</span>
+    </div>
+    <div class="card-body">
+        <div class="row g-2 align-items-center mb-3">
+            <div class="col-auto">
+                <label for="minRandevuInput" class="col-form-label small fw-semibold">En Az Randevu Sayısı (LINQ Filtre):</label>
+            </div>
+            <div class="col-auto">
+                <input type="number" id="minRandevuInput" class="form-control form-control-sm" value="0" min="0" style="width: 90px;" />
+            </div>
+            <div class="col-auto">
+                <button type="button" class="btn btn-sm btn-success" onclick="ciroRaporuYukle()">API'den Sorgula</button>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-striped table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Hizmet Adı</th>
+                        <th>Birim Ücret</th>
+                        <th>Toplam Randevu</th>
+                        <th>Onaylı / Tamamlanan</th>
+                        <th class="text-end">Toplam Ciro</th>
+                    </tr>
+                </thead>
+                <tbody id="ciroTabloGovdesi">
+                    <tr>
+                        <td colspan="5" class="text-center py-3 text-muted">Veriler API'den yükleniyor...</td>
+                    </tr>
+                </tbody>
+                <tfoot class="table-light fw-bold">
+                    <tr>
+                        <td colspan="4" class="text-end">Genel Toplam Klinik Cirosu:</td>
+                        <td class="text-end text-success" id="genelToplamCiro">0.00 TL</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- 2. Uygun Hekim ve Aşı Takvimi API Sorgulamaları -->
+<div class="row g-4 mb-4">
+    <!-- Uygun Hekim Filtreleme -->
+    <div class="col-md-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <span class="fw-bold text-success">Tarih ve Hizmete Göre Uygun Hekimler</span>
+                <code class="small">/api/klinik/uygun-hekimler</code>
+            </div>
+            <div class="card-body">
+                <div class="row g-2 mb-3">
+                    <div class="col-md-7">
+                        <select id="apiHizmetId" class="form-select form-select-sm">
+                            @foreach (var h in hizmetler)
+                            {
+                                <option value="@h.Id">@h.HizmetAdi (@h.SureDakika dk)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-5">
+                        <input type="date" id="apiTarih" class="form-control form-control-sm" value="@yarin" />
+                    </div>
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-success w-100 mb-3" onclick="uygunHekimleriSorgula()">
+                    Uygun Hekim ve Saatleri API'den Getir
+                </button>
+                <div id="uygunHekimSonuc" class="small text-muted">
+                    Sorgulamak için hizmet ve tarih seçip butona tıklayın.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Evcil Hayvan Aşı Takvimi Sorgulama -->
+    <div class="col-md-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <span class="fw-bold text-success">Evcil Hayvan Aşı Takvimi Sorgula</span>
+                <code class="small">/api/klinik/asi-takvimi/{id}</code>
+            </div>
+            <div class="card-body">
+                <div class="input-group input-group-sm mb-3">
+                    <select id="apiHayvanId" class="form-select">
+                        @foreach (var eh in hayvanlar)
+                        {
+                            <option value="@eh.Id">@eh.Ad (@eh.Tur - #@eh.Id)</option>
+                        }
+                    </select>
+                    <button type="button" class="btn btn-outline-success" onclick="asiTakvimiSorgula()">
+                        Aşı Geçmişini Getir
+                    </button>
+                </div>
+                <div id="asiTakvimSonuc" class="small text-muted">
+                    Evcil hayvan seçip API üzerinden geçmiş ve yaklaşan aşılarını sorgulayabilirsiniz.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 3. Canlı HTTP Durum Kodu ve Ham JSON (DTO) Cevap İzleyici -->
+<div class="card shadow-sm">
+    <div class="card-header bg-light d-flex justify-content-between align-items-center">
+        <span class="fw-semibold small text-secondary">Son API İsteği ve Dönen DTO (JSON) Cevabı</span>
+        <span id="sonHttpDurum" class="badge bg-secondary">Bekleniyor</span>
+    </div>
+    <div class="card-body p-2">
+        <div class="small text-muted mb-1">İstek Adresi: <code id="sonIstekUrl">-</code></div>
+        <pre id="hamJsonCikti" class="bg-dark text-light p-3 rounded small mb-0" style="max-height: 240px; overflow-y: auto;">Henüz istek yapılmadı.</pre>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function metinTemizle(metin) {
+            if (metin === null || metin === undefined) return '';
+            return String(metin)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function jsonIzleyiciGuncelle(url, durumKodu, veri) {
+            document.getElementById('sonIstekUrl').textContent = url;
+            var rozet = document.getElementById('sonHttpDurum');
+            rozet.textContent = 'HTTP ' + durumKodu;
+            rozet.className = durumKodu >= 200 && durumKodu < 300
+                ? 'badge bg-success'
+                : 'badge bg-danger';
+            document.getElementById('hamJsonCikti').textContent = JSON.stringify(veri, null, 2);
+        }
+
+        async function ciroRaporuYukle() {
+            var minRandevu = document.getElementById('minRandevuInput').value || 0;
+            var url = '/api/klinik/rapor/hizmet-ciro?minRandevu=' + encodeURIComponent(minRandevu);
+            var govde = document.getElementById('ciroTabloGovdesi');
+
+            var yanit = await fetch(url);
+            var veri = await yanit.json();
+            jsonIzleyiciGuncelle(url, yanit.status, veri);
+
+            if (!yanit.ok) {
+                govde.innerHTML = '<tr><td colspan="5" class="text-danger text-center">Hata: ' + (veri.hata || 'Veri alınamadı') + '</td></tr>';
+                return;
+            }
+
+            if (veri.length === 0) {
+                govde.innerHTML = '<tr><td colspan="5" class="text-muted text-center py-3">Filtreye uygun hizmet kaydı bulunamadı.</td></tr>';
+                document.getElementById('genelToplamCiro').textContent = '0.00 TL';
+                return;
+            }
+
+            var satirlar = '';
+            var genelToplam = 0;
+
+            veri.forEach(function (satir) {
+                genelToplam += satir.toplamCiro;
+                satirlar += '<tr>' +
+                    '<td class="fw-semibold">' + metinTemizle(satir.hizmetAdi) + '</td>' +
+                    '<td>' + Number(satir.birimUcret).toFixed(2) + ' TL</td>' +
+                    '<td>' + satir.toplamRandevuSayisi + '</td>' +
+                    '<td><span class="badge bg-primary">' + satir.onayliVeyaTamamlananSayisi + '</span></td>' +
+                    '<td class="text-end fw-semibold">' + Number(satir.toplamCiro).toFixed(2) + ' TL</td>' +
+                    '</tr>';
+            });
+
+            govde.innerHTML = satirlar;
+            document.getElementById('genelToplamCiro').textContent = genelToplam.toFixed(2) + ' TL';
+        }
+
+        async function uygunHekimleriSorgula() {
+            var hizmetId = document.getElementById('apiHizmetId').value;
+            var tarih = document.getElementById('apiTarih').value;
+            var url = '/api/klinik/uygun-hekimler?hizmetId=' + encodeURIComponent(hizmetId) + '&tarih=' + encodeURIComponent(tarih);
+            var kutu = document.getElementById('uygunHekimSonuc');
+
+            var yanit = await fetch(url);
+            var veri = await yanit.json();
+            jsonIzleyiciGuncelle(url, yanit.status, veri);
+
+            if (!yanit.ok) {
+                kutu.innerHTML = '<div class="alert alert-danger py-2 mb-0">' + (veri.hata || 'Sorgulama hatası') + '</div>';
+                return;
+            }
+
+            if (veri.length === 0) {
+                kutu.innerHTML = '<div class="alert alert-warning py-2 mb-0">Bu tarihte seçilen hizmet için uygun hekim/saat bulunamadı.</div>';
+                return;
+            }
+
+            var html = '';
+            veri.forEach(function (h) {
+                html += '<div class="border rounded p-2 mb-2 bg-light">' +
+                    '<strong>' + metinTemizle(h.hekimAdSoyad) + '</strong> <span class="text-muted">(' + metinTemizle(h.uzmanlikAlani) + ')</span>' +
+                    '<div class="mt-1">Boş Saatler (' + h.bosSaatDilimleri.length + ' adet): <code>' + metinTemizle(h.bosSaatDilimleri.join(', ')) + '</code></div>' +
+                    '</div>';
+            });
+            kutu.innerHTML = html;
+        }
+
+        async function asiTakvimiSorgula() {
+            var hayvanId = document.getElementById('apiHayvanId').value;
+            var url = '/api/klinik/asi-takvimi/' + encodeURIComponent(hayvanId);
+            var kutu = document.getElementById('asiTakvimSonuc');
+
+            var yanit = await fetch(url);
+            var veri = await yanit.json();
+            jsonIzleyiciGuncelle(url, yanit.status, veri);
+
+            if (!yanit.ok) {
+                kutu.innerHTML = '<div class="alert alert-danger py-2 mb-0">' + metinTemizle(veri.hata || 'Kayıt bulunamadı') + '</div>';
+                return;
+            }
+
+            var html = '<div class="border rounded p-2 bg-light">' +
+                '<div><strong>' + metinTemizle(veri.hayvanAdi) + '</strong> (' + metinTemizle(veri.tur) + ' / ' + metinTemizle(veri.irk) + ') — Sahibi: ' + metinTemizle(veri.sahipAdSoyad) + '</div>' +
+                '<hr class="my-2" />' +
+                '<div class="fw-semibold text-success">Yaklaşan Aşılar (' + veri.yaklasanAsilar.length + '):</div>';
+
+            if (veri.yaklasanAsilar.length === 0) {
+                html += '<div class="text-muted mb-2">Yaklaşan aşı bulunmuyor.</div>';
+            } else {
+                veri.yaklasanAsilar.forEach(function (a) {
+                    html += '<div>• ' + metinTemizle(a.asiAdi) + ' — Sonraki Doz: <span class="badge bg-warning text-dark">' + metinTemizle(a.sonrakiDozTarihi) + '</span></div>';
+                });
+            }
+
+            html += '<div class="fw-semibold text-secondary mt-2">Tüm Aşı Geçmişi (' + veri.gecmisAsilar.length + '):</div>';
+            veri.gecmisAsilar.forEach(function (a) {
+                html += '<div>• ' + metinTemizle(a.asiAdi) + ' (Yapıldı: ' + metinTemizle(a.yapildigiTarih) + ')</div>';
+            });
+
+            html += '</div>';
+            kutu.innerHTML = html;
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            ciroRaporuYukle();
+        });
+    </script>
+}

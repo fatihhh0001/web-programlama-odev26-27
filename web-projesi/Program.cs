@@ -30,12 +30,32 @@ builder.Services.AddIdentity<Kullanici, IdentityRole>(ayar =>
 .AddEntityFrameworkStores<KlinikDbContext>()
 .AddDefaultTokenProviders();
 
-// Yetkisiz girişlerde yönlendirilecek sayfalar
+// Yetkisiz girişlerde yönlendirilecek sayfalar (API uçları için yönlendirme yerine 401/403 durum kodu döner)
 builder.Services.ConfigureApplicationCookie(cerez =>
 {
     cerez.LoginPath = "/Hesap/Giris";
     cerez.LogoutPath = "/Hesap/Cikis";
     cerez.AccessDeniedPath = "/Hesap/ErisimEngellendi";
+    cerez.Events.OnRedirectToLogin = ctx =>
+    {
+        if (ctx.Request.Path.StartsWithSegments("/api"))
+        {
+            ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return Task.CompletedTask;
+        }
+        ctx.Response.Redirect(ctx.RedirectUri);
+        return Task.CompletedTask;
+    };
+    cerez.Events.OnRedirectToAccessDenied = ctx =>
+    {
+        if (ctx.Request.Path.StartsWithSegments("/api"))
+        {
+            ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return Task.CompletedTask;
+        }
+        ctx.Response.Redirect(ctx.RedirectUri);
+        return Task.CompletedTask;
+    };
 });
 
 // 3. Ortak İş Katmanı (MVC, REST API ve MCP araçları aynı servisi kullanır)
