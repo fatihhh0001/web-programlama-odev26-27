@@ -289,6 +289,47 @@ public class KlinikServisi : IKlinikServisi
             yeniRandevu.Id);
     }
 
+    public async Task<IslemSonucuDto> RandevuOlusturIsimleAsync(
+        string hayvanAdi,
+        int hekimId,
+        int klinikHizmetId,
+        DateTime baslangicZamani,
+        string? istekYapanKullaniciId = null,
+        bool tamYetkiliMi = false)
+    {
+        if (string.IsNullOrWhiteSpace(hayvanAdi))
+        {
+            return IslemSonucuDto.Hatali("Evcil hayvan adı boş bırakılamaz.");
+        }
+
+        if (!tamYetkiliMi && string.IsNullOrEmpty(istekYapanKullaniciId))
+        {
+            return IslemSonucuDto.Hatali("Randevu oluşturmak için kullanıcı kimliği doğrulanmalıdır.");
+        }
+
+        var arananAd = hayvanAdi.Trim().ToLower();
+        var sorgu = _db.EvcilHayvanlar.AsQueryable();
+
+        if (!tamYetkiliMi)
+        {
+            sorgu = sorgu.Where(eh => eh.SahipId == istekYapanKullaniciId);
+        }
+
+        var hayvan = await sorgu.FirstOrDefaultAsync(eh => eh.Ad.ToLower() == arananAd);
+        if (hayvan == null)
+        {
+            return IslemSonucuDto.Hatali($"Hesabınıza kayıtlı '{hayvanAdi.Trim()}' isimli bir evcil hayvan bulunamadı.");
+        }
+
+        return await RandevuOlusturAsync(
+            hayvan.Id,
+            hekimId,
+            klinikHizmetId,
+            baslangicZamani,
+            istekYapanKullaniciId,
+            tamYetkiliMi);
+    }
+
     public async Task<IslemSonucuDto> RandevuGuncelleAsync(
         int randevuId,
         int evcilHayvanId,

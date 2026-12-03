@@ -1,8 +1,11 @@
 using System.Globalization;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
+using ModelContextProtocol.AspNetCore;
 using web_projesi.Data;
+using web_projesi.Mcp;
 using web_projesi.Models.Entities;
 using web_projesi.Services;
 
@@ -30,7 +33,12 @@ builder.Services.AddIdentity<Kullanici, IdentityRole>(ayar =>
 .AddEntityFrameworkStores<KlinikDbContext>()
 .AddDefaultTokenProviders();
 
-// Yetkisiz girişlerde yönlendirilecek sayfalar (API uçları için yönlendirme yerine 401/403 durum kodu döner)
+// MCP istemcileri için yerel Basic kimlik doğrulama şeması ekle
+builder.Services.AddAuthentication()
+    .AddScheme<AuthenticationSchemeOptions, McpTemelKimlikDogrulamaHandler>(
+        McpTemelKimlikDogrulamaHandler.SemaAdi, null);
+
+// Yetkisiz girişlerde yönlendirilecek sayfalar (API ve MCP uçları için yönlendirme yerine 401/403 durum kodu döner)
 builder.Services.ConfigureApplicationCookie(cerez =>
 {
     cerez.LoginPath = "/Hesap/Giris";
@@ -38,7 +46,7 @@ builder.Services.ConfigureApplicationCookie(cerez =>
     cerez.AccessDeniedPath = "/Hesap/ErisimEngellendi";
     cerez.Events.OnRedirectToLogin = ctx =>
     {
-        if (ctx.Request.Path.StartsWithSegments("/api"))
+        if (ctx.Request.Path.StartsWithSegments("/api") || ctx.Request.Path.StartsWithSegments("/mcp"))
         {
             ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
             return Task.CompletedTask;
@@ -48,7 +56,7 @@ builder.Services.ConfigureApplicationCookie(cerez =>
     };
     cerez.Events.OnRedirectToAccessDenied = ctx =>
     {
-        if (ctx.Request.Path.StartsWithSegments("/api"))
+        if (ctx.Request.Path.StartsWithSegments("/api") || ctx.Request.Path.StartsWithSegments("/mcp"))
         {
             ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
             return Task.CompletedTask;
@@ -59,7 +67,18 @@ builder.Services.ConfigureApplicationCookie(cerez =>
 });
 
 // 3. Ortak İş Katmanı (MVC, REST API ve MCP araçları aynı servisi kullanır)
+builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IKlinikServisi, KlinikServisi>();
+
+// 4. Yerel MCP Sunucusu Tanımlaması (Ücretsiz, dış bağlantı/API anahtarı gerektirmez)
+builder.Services
+    .AddMcpServer()
+    .WithHttpTransport(secenek =>
+    {
+        secenek.SessionMode = HttpServerSessionMode.StatefulForInitializeClients;
+    })
+    .AddAuthorizationFilters()
+    .WithTools<KlinikMcpAraclari>();
 
 builder.Services.AddControllersWithViews();
 
@@ -78,7 +97,7 @@ app.UseRequestLocalization(new RequestLocalizationOptions
     SupportedUICultures = new List<CultureInfo> { kultur }
 });
 
-// 4. Başlangıç verilerini (Roller, Admin hesabı, Örnek hizmet ve kayıtlar) yükle
+// 5. Başlangıç verilerini (Roller, Admin hesabı, Örnek hizmet ve kayıtlar) yükle
 await BaslangicVerisi.YukleAsync(app.Services);
 
 if (!app.Environment.IsDevelopment())
@@ -94,6 +113,15 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();
+
+// Yetkilendirme ile korunan yerel MCP ucu (/mcp)
+app.MapMcp("/mcp").RequireAuthorization(politika =>
+{
+    politika.AddAuthenticationSchemes(
+        IdentityConstants.ApplicationScheme,
+        McpTemelKimlikDogrulamaHandler.SemaAdi);
+    politika.RequireAuthenticatedUser();
+});
 
 app.MapControllerRoute(
     name: "default",

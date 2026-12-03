@@ -27,7 +27,16 @@ public interface IKlinikServisi
         string? istekYapanKullaniciId = null,
         bool tamYetkiliMi = false);
 
-    // 5. Mevcut randevuyu mesai ve süre çakışması kurallarına göre günceller
+    // 5. Evcil hayvan adına göre (MCP araçları için) yetki ve çakışma kontrolü yaparak "Bekliyor" durumunda randevu oluşturur
+    Task<IslemSonucuDto> RandevuOlusturIsimleAsync(
+        string hayvanAdi,
+        int hekimId,
+        int klinikHizmetId,
+        DateTime baslangicZamani,
+        string? istekYapanKullaniciId = null,
+        bool tamYetkiliMi = false);
+
+    // 6. Mevcut randevuyu mesai ve süre çakışması kurallarına göre günceller
     Task<IslemSonucuDto> RandevuGuncelleAsync(
         int randevuId,
         int evcilHayvanId,
